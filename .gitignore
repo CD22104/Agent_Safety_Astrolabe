@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.env
+# release data is distributed as release assets, never committed
+/data/
+/atlas-work/
+*.tar.gz
+*.safetensors
+*.npy

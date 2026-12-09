@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Serves the Atlas data of this package (../data) as a local MCP server over stdio, for an MCP client to start.
+Not for typing into: see MCP.md in the atlas-query repository for the client settings."""
+
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True   # keep the package directory unchanged
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))    # the bundled copy of the query core, next to this file
+
+from atlas_query.mcp import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main(data_dir=HERE.parent / "data"))

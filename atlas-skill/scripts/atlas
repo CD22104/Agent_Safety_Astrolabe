@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Entry point of the Atlas skill: runs one command over ../data. See SKILL.md for the commands."""
+
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True   # keep the package directory unchanged
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))    # the bundled copy of the query core, next to this file
+
+from atlas_query.commands import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main(data_dir=HERE.parent / "data"))
