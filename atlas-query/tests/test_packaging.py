@@ -64,7 +64,8 @@ def test_skill_document_has_the_command_table_and_points_to_every_page(packages)
     for p in PLAYBOOK:
         assert f"`playbook/{p['page']}.md`" in text
     assert "release R002" in text and "2026-01-31" in text
-    assert "What this public release leaves out" in text          # the public release: no citations
+    assert "What this public release leaves out" in text          # the public release: some abstracts, ...
+    assert "come from test, fetched 2026-01-01, licence not stated in the data" in text    # citations source
     assert "| `match_text` |" in text and '`mode` "any" (default)' in text     # v2: matching by text, keyword modes
     assert "## What to look at for which question" in text
     for where in ("`data/works.jsonl`", "`data/teams.jsonl`", "`data/resources.jsonl`", "the `authors` filter"):

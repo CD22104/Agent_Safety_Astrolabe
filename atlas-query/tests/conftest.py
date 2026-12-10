@@ -13,8 +13,8 @@ from atlas_query import Snapshot
 # Integration tests read release R078. Two sources are accepted:
 #   ATLAS_DATA_DIR      the data/ directory of the public release asset (with the text model fetched, see the
 #                       README); a snapshot is rebuilt from it. Tests that need what the public data leaves out
-#                       (the full snapshot's extra fields, citations, withheld abstracts, the site's own files)
-#                       are skipped on it, with the reason.
+#                       (the full snapshot's extra fields, its Semantic Scholar citations, withheld abstracts,
+#                       the site's own files) are skipped on it, with the reason.
 #   ATLAS_SNAPSHOT_DIR  a full built R078 snapshot (not public; used by the Atlas maintainers).
 # Without either, the integration tests are skipped; the unit tests run on small synthetic data.
 SNAPSHOT_ENV = "ATLAS_SNAPSHOT_DIR"
@@ -60,7 +60,8 @@ def real_snapshot_dir(tmp_path_factory):
 def full_snapshot(real_snapshot_dir):
     """For tests that need the full snapshot: skipped on the public data."""
     if _public_data_dir() is not None:
-        pytest.skip("needs the full R078 snapshot (fields, citations or abstracts that the public data leaves out)")
+        pytest.skip("needs the full R078 snapshot (fields, Semantic Scholar citations or abstracts that the public "
+                    "data leaves out)")
     return real_snapshot_dir
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from .build import BuildError, build
 from .core import QueryError, Snapshot, SnapshotError
@@ -29,6 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--source", required=True, help="platform checkout (contains dist/data)")
     b.add_argument("--out", required=True, help="output directory for the snapshot")
     b.add_argument("--expect-release", help="fail unless the inputs are this release, e.g. R078")
+    b.add_argument("--citations", help="citations file (JSON: source, fetched, license, licenseUrl, edges, "
+                                       "citedByCount) to take the citation links and counts from, instead of "
+                                       "the star map's Semantic Scholar data")
 
     e = sub.add_parser("export", help="write the text data files of a snapshot (works.jsonl, citations.csv, ...)")
     e.add_argument("--snapshot", required=True)
@@ -84,8 +88,11 @@ def main(argv: list[str] | None = None) -> int:
         return serve(a.data, a.work)
     try:
         if a.cmd == "build":
-            m = build(a.source, a.out, a.expect_release)
-            print(json.dumps({k: m[k] for k in ("release", "cutoff", "content_hash", "counts", "files")}, indent=1))
+            m = build(a.source, a.out, a.expect_release, Path(a.citations) if a.citations else None)
+            keys = ("release", "cutoff", "content_hash", "counts", "files")
+            if "citations_file" in m:   # built from a citations file: say what it was and what was kept
+                keys += ("citations_source", "citations_observed", "citations_licence", "citations_file")
+            print(json.dumps({k: m[k] for k in keys}, indent=1))
             return 0
         if a.cmd == "textindex":
             print(json.dumps(build_text_index(a.snapshot, a.model, a.out, workers=a.workers), indent=1))

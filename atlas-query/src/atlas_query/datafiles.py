@@ -236,6 +236,9 @@ def export_data(snapshot_dir: str | Path, out_dir: str | Path, text_dir: str | P
         "works": len(works),
         "citations_observed": m.get("citations_observed"),
         "citations_source": m.get("citations_source"),
+        # only when the snapshot was built from a citations file that states its licence (build --citations);
+        # data files of other snapshots stay byte-identical to before
+        **({"citations_licence": m["citations_licence"]} if "citations_licence" in m else {}),
         "scope_policy": m.get("scope_policy"),
         "embedding_model": m.get("embedding_model"),
         "vectors": {"rows": vec["rows"], "dim": vec["dim"], "dtype": vec["dtype"],
@@ -360,6 +363,9 @@ def _build_snapshot(data_dir: Path, manifest: dict, manifest_sha: str, out: Path
             "source_commit": manifest.get("source", {}).get("platform_commit"),
             "citations_source": manifest.get("citations_source"),
             "citations_observed": manifest.get("citations_observed"),
+            # only when the data states the licence of its citations (built with a citations file); data
+            # without it rebuilds the same meta table, and so the same content hash, as before
+            **({"citations_licence": manifest["citations_licence"]} if "citations_licence" in manifest else {}),
             "embedding_model": manifest.get("embedding_model")}
     work_rows, precision = [], {}
     for w in works:

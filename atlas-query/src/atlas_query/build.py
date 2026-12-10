@@ -47,8 +47,13 @@ INPUTS = {
 }
 # Citation shards; only indices below starmap meta.shards belong to the current release.
 REL_SHARD = "dist/data/starmap-rel-{n}.json"
+# A citations file given to build() replaces the links and counts of the star map (Semantic Scholar).
+# Fields it must have besides "edges" and "citedByCount": where the data comes from, the day it was
+# fetched (YYYY-MM-DD), and its licence with a URL. They go into the manifest.
+CITATIONS_FILE_FIELDS = ("source", "fetched", "license", "licenseUrl")
 
 DATE_RE = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$")
+DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -77,7 +82,7 @@ CREATE TABLE works (
     summary TEXT,
     abstract TEXT,                -- title+abstract input of the star map; see abstract_source
     abstract_source TEXT,         -- screening_input_abstract | semantic_scholar_abstract | atlas_editorial_summary | ...
-    citations INTEGER,            -- Semantic Scholar citation count; NULL = unknown, not zero
+    citations INTEGER,            -- citation count from the meta citations_source; NULL = unknown, not zero
     arxiv_id TEXT,
     doi TEXT,
     record TEXT NOT NULL          -- full source record, JSON
@@ -252,6 +257,64 @@ def read_citations(source: Path, starmap: dict, inputs: dict) -> list[tuple[str,
     return sorted((ids[i], ids[j]) for i, j in refs)
 
 
+def read_citations_file(path: Path, ids: list[str], inputs: dict) -> tuple[list[tuple[str, str]], dict]:
+    """(src, dst) work-id pairs, src cites dst, from a citations file; and what the snapshot records about it.
+
+    The file is one JSON object: {"source", "fetched" (YYYY-MM-DD), "license", "licenseUrl",
+    "edges": [[citing id, cited id], ...], "citedByCount": {id: int}}, with Atlas record ids.
+    Links with an end that is not in ids are dropped and counted; a link from a work to itself is an error.
+    The dict returned holds the manifest fields citations_source, citations_observed, citations_licence and
+    citations_file (what was kept, dropped, repeated), and cited_by_count: the count of each work of ids
+    the file gives one for (a work without one has an unknown count, not zero)."""
+    path = Path(path)
+    if not path.is_file():
+        raise BuildError(f"citations file {path} does not exist")
+    inputs["citations"] = {"path": str(path.resolve()), "sha256": sha256_file(path), "git_tracked": None,
+                           "dirty": None}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as e:
+        raise BuildError(f"citations file {path} is not JSON: {e}")
+    if not isinstance(data, dict):
+        raise BuildError(f"citations file {path} is not a JSON object")
+    lacking = [k for k in CITATIONS_FILE_FIELDS if not isinstance(data.get(k), str) or not data[k].strip()]
+    if lacking:
+        raise BuildError(f"citations file {path} lacks {lacking}: a snapshot must say where its citations come "
+                         "from, when they were fetched and under which licence")
+    if not DAY_RE.match(data["fetched"]):
+        raise BuildError(f"citations file {path}: fetched is {data['fetched']!r}, not a day YYYY-MM-DD")
+    edges, counts = data.get("edges"), data.get("citedByCount")
+    if not isinstance(edges, list) or not isinstance(counts, dict):
+        raise BuildError(f"citations file {path} needs 'edges' (a list of [citing, cited] id pairs) and "
+                         "'citedByCount' (an object of id: count)")
+    pairs = []
+    for e in edges:
+        if not (isinstance(e, list) and len(e) == 2 and all(isinstance(x, str) for x in e)):
+            raise BuildError(f"citations file {path}: edge {e!r} is not a [citing id, cited id] pair")
+        pairs.append((e[0], e[1]))
+    loops = [p for p in pairs if p[0] == p[1]]
+    if loops:
+        raise BuildError(f"citations file {path} has {len(loops)} links from a work to itself, e.g. {loops[0]}")
+    bad = [k for k, v in counts.items() if isinstance(v, bool) or not isinstance(v, int) or v < 0]
+    if bad:
+        raise BuildError(f"citations file {path}: citedByCount of {len(bad)} ids is not a count, e.g. {bad[0]}")
+    known = set(ids)
+    unique = set(pairs)
+    kept = sorted(p for p in unique if p[0] in known and p[1] in known)
+    cited_by_count = {k: v for k, v in counts.items() if k in known}
+    return kept, {
+        "citations_source": data["source"],
+        "citations_observed": data["fetched"],
+        "citations_licence": {"name": data["license"], "url": data["licenseUrl"]},
+        # edges: lines of the file; duplicates: lines repeating another; dropped: links with an end that is
+        # not a work of this snapshot; kept: the links in the citations table
+        "citations_file": {"edges": len(pairs), "duplicates": len(pairs) - len(unique),
+                           "dropped": len(unique) - len(kept), "kept": len(kept),
+                           "works_with_count": len(cited_by_count)},
+        "cited_by_count": cited_by_count,
+    }
+
+
 def read_threads(starmap: dict, topics: set[str]) -> tuple[list[tuple], list[tuple]]:
     """Rows for the threads and work_threads tables."""
     ids = starmap["ids"]
@@ -319,8 +382,13 @@ def _replace_into(out_dir: Path, name: str, write) -> None:
             tmp.unlink()
 
 
-def build(source: str | Path, out_dir: str | Path, expect_release: str | None = None) -> dict:
-    """Build a snapshot from a platform checkout into out_dir; returns the manifest."""
+def build(source: str | Path, out_dir: str | Path, expect_release: str | None = None,
+          citations: Path | None = None) -> dict:
+    """Build a snapshot from a platform checkout into out_dir; returns the manifest.
+
+    citations: a citations file (see read_citations_file). The citations table and each work's citation
+    count then come from it instead of the star map (Semantic Scholar), and the manifest records its
+    source, fetch date and licence. Without it the snapshot is built exactly as before."""
     source, out_dir = Path(source).resolve(), Path(out_dir)
     inputs = {name: _input_record(source, rel) for name, rel in INPUTS.items()}
     data = {}
@@ -352,7 +420,12 @@ def build(source: str | Path, out_dir: str | Path, expect_release: str | None = 
     if sorted(text_by_id) != ids:
         raise BuildError(f"{INPUTS['texts']} is stale: {len(text_by_id)} works vs {len(ids)} active works; "
                          "rebuild the star map first")
-    cites = dict(zip(starmap["ids"], starmap["cites"]))
+    if citations is None:
+        links, cfile = None, None          # links are read from the star map's shards below, as before
+        cites = dict(zip(starmap["ids"], starmap["cites"]))
+    else:
+        links, cfile = read_citations_file(Path(citations), ids, inputs)
+        cites = cfile["cited_by_count"]
     for w in works:
         t = text_by_id[w["id"]]
         w["abstract"], w["abstract_source"] = t.get("text"), t.get("source")
@@ -360,7 +433,8 @@ def build(source: str | Path, out_dir: str | Path, expect_release: str | None = 
         w["citations"] = c if isinstance(c, int) and c >= 0 else None
     themes = [c for c in taxonomy["categories"] if c["id"] != "other"]
     topic_rows = [(t, c["id"], i) for c in themes for i, t in enumerate(c["topics"])]
-    citations = read_citations(source, starmap, inputs)
+    if links is None:
+        links = read_citations(source, starmap, inputs)
     thread_rows, work_thread_rows = read_threads(starmap, {t for t, _, _ in topic_rows})
     vectors = read_vectors(source, ids)
     outside = outside_records(atlas)
@@ -374,8 +448,10 @@ def build(source: str | Path, out_dir: str | Path, expect_release: str | None = 
         "cutoff": cutoff,
         "scope_policy": atlas["meta"].get("scopePolicy"),
         "source_commit": _git(source, "rev-parse", "HEAD"),
-        "citations_source": smeta.get("citationSource"),
-        "citations_observed": smeta.get("citationObserved"),
+        "citations_source": smeta.get("citationSource") if cfile is None else cfile["citations_source"],
+        "citations_observed": smeta.get("citationObserved") if cfile is None else cfile["citations_observed"],
+        # only with a citations file: a build without one keeps the meta table, and so the content hash, as before
+        **({"citations_licence": cfile["citations_licence"]} if cfile is not None else {}),
         "embedding_model": smeta.get("model"),
     }
 
@@ -404,7 +480,7 @@ def build(source: str | Path, out_dir: str | Path, expect_release: str | None = 
         linked_teams = {t for w in works for t in json.loads(w["record"]).get("teams") or []}
         conn.executemany("INSERT INTO teams VALUES (?, ?, ?)", sorted(
             (t["id"], t.get("name"), t.get("type")) for t in atlas["teams"] if t["id"] in linked_teams))
-        conn.executemany("INSERT INTO citations VALUES (?, ?)", citations)
+        conn.executemany("INSERT INTO citations VALUES (?, ?)", links)
         conn.executemany("INSERT INTO threads VALUES (?, ?, ?, ?, ?)", thread_rows)
         conn.executemany("INSERT INTO work_threads VALUES (?, ?, ?, ?)", work_thread_rows)
         conn.executemany("INSERT INTO works_fts VALUES (?, ?, ?, ?, ?)", [
@@ -423,6 +499,7 @@ def build(source: str | Path, out_dir: str | Path, expect_release: str | None = 
             "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "source_dir": str(source),
             "inputs": inputs,
+            **({"citations_file": cfile["citations_file"]} if cfile is not None else {}),
             "counts": {
                 "works": len(works),
                 "works_without_topic": sum(1 for w in works if not w["topics"]),
@@ -430,7 +507,7 @@ def build(source: str | Path, out_dir: str | Path, expect_release: str | None = 
                 "themes": len(themes),
                 "topics": len(topic_rows),
                 "forms": len(taxonomy["forms"]),
-                "citations": len(citations),
+                "citations": len(links),
                 "threads": len(thread_rows),
             },
         }

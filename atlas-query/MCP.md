@@ -131,3 +131,7 @@ With the public R078 skill package, on Linux, from the release assets only: the 
 driven by a minimal stdio JSON-RPC client (`initialize`, `tools/list`, then `search` → `list` → `get`);
 `expand_citations` answers with an empty set and a note that this release has no citation data, and
 `model_quotes` says that its file was left out. Claude Code itself was not run with the public package.
+
+With the R078.1 skill package (R078 with citation links from OpenAlex), the same client and steps:
+`expand_citations` returns the works linked by citation, and `search` with `expand` takes the citations
+route as well.

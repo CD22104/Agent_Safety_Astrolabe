@@ -31,7 +31,13 @@ A snapshot (format 2) is a directory:
 
 Building a snapshot from scratch (`atlas-query build`, `facts`, `textindex`, `export`, `package`) needs
 the Atlas platform's own data files, which are not part of this repository; the public release ships
-the data files instead.
+the data files instead. `build --citations <file>` takes the citation links and counts from a citations
+file instead of the platform's own (Semantic Scholar) data: one JSON object
+`{"source", "fetched": "YYYY-MM-DD", "license", "licenseUrl", "edges": [[citing id, cited id], ...],
+"citedByCount": {id: count}}` with Atlas work ids. Links with an end outside the snapshot are dropped and
+counted (`citations_file` in the snapshot manifest); the source, fetch date and licence go into the
+snapshot and into `MANIFEST.json` of the data files (`citations_source`, `citations_observed`,
+`citations_licence`). Release R078.1 was built this way from OpenAlex.
 
 ## Three ways to match, named candidate sets, a ledger
 

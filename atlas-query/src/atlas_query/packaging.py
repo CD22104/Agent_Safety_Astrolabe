@@ -65,6 +65,7 @@ def template_values(manifest: dict) -> dict[str, str]:
         "outside_by_status": ", ".join(f"{n(v)} `{k}`" for k, v in sorted(by_status.items())) or "none",
         "citations_observed": str(manifest.get("citations_observed")),
         "citations_source": str(manifest.get("citations_source")),
+        "citations_licence": _citations_licence_text(manifest.get("citations_licence")),
         "vector_dim": str(manifest["vectors"]["dim"]),
         "embedding_model": " with ".join(str(model[k]) for k in ("base", "adapter") if model.get(k)) or "unknown model",
         "text_model": _text_model_text(manifest.get("text_model")),
@@ -77,6 +78,13 @@ def template_values(manifest: dict) -> dict[str, str]:
         "command_table": command_table(),
         "playbook_table": playbook_table(),
     }
+
+
+def _citations_licence_text(licence: dict | None) -> str:
+    """The licence of the citation data as the manifest states it (build with a citations file), for the documents."""
+    if not licence:
+        return "not stated in the data"
+    return f"{licence['name']} ({licence['url']})" if licence.get("url") else str(licence["name"])
 
 
 def _text_model_text(info: dict | None) -> str:

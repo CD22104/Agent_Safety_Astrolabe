@@ -6,9 +6,11 @@ A fixed, query-ready release of the [Agent Safety Atlas](https://xtra-agent-safe
 a curated library of research papers on the safety and security of AI agents, packaged for LLM agents
 and for people who want the data.
 
-**Release R078**: 6,686 works first recorded up to **2026-11-25**, labelled with 19 topics in 8 themes and
+**Release R078.1**: 6,686 works first recorded up to **2026-11-25**, labelled with 19 topics in 8 themes and
 6 paper forms, grouped into 248 threads (clusters inside a topic), linked to 2,489 open resources (code,
-datasets, models, project pages), 237 research teams and the models 5,034 of the works use.
+datasets, models, project pages), 237 research teams and the models 5,034 of the works use. R078.1 is Atlas
+release R078 (the same works and labels) with 55,641 citation links between the works and per-work
+citation counts from [OpenAlex](https://openalex.org) added.
 Scope: research on the safety and security of AI agents, digital agents and embodied or physical-world
 agents driven by a learned policy or foundation model; broad LLM-safety work is included only when it has
 a concrete agentic setting, capability, risk, evaluation or mitigation.
@@ -20,9 +22,9 @@ This repository holds the code and the documents. The data is in the
 
 | Use | Good for | You need |
 |---|---|---|
-| **Skill** (`astrolabe-R078-skill.tar.gz`) | An agent that can run commands, such as Claude Code: it reads `SKILL.md`, picks a playbook page for the kind of question, and runs `scripts/atlas <command> '<json>'`. The most detailed instructions: they tell the agent how to search, read and cite. | Python 3.10+ with numpy |
+| **Skill** (`astrolabe-R078.1-skill.tar.gz`) | An agent that can run commands, such as Claude Code: it reads `SKILL.md`, picks a playbook page for the kind of question, and runs `scripts/atlas <command> '<json>'`. The most detailed instructions: they tell the agent how to search, read and cite. | Python 3.10+ with numpy |
 | **Local MCP server** (the same skill package) | An MCP client that should call the Atlas as tools (`search`, `list`, `get`, ...) instead of running commands. Runs on your computer over stdio; nothing is hosted. Tried with Claude Code; Claude Desktop not tried yet. | Python 3.10+ with numpy |
-| **Raw files** (`astrolabe-R078-raw.tar.gz`) | Your own code or analysis: JSON lines, CSV and NumPy files, joined by work id, with a README that explains every field. No query engine. | anything that reads JSON |
+| **Raw files** (`astrolabe-R078.1-raw.tar.gz`) | Your own code or analysis: JSON lines, CSV and NumPy files, joined by work id, with a README that explains every field. No query engine. | anything that reads JSON |
 
 All three carry the same `data/` directory. In our tests the three ways did not differ clearly in how well
 the questions were answered.
@@ -65,12 +67,12 @@ as indications, not as a benchmark.
    against the hashes in `data/MANIFEST.json`:
 
    ```bash
-   tar -xzf astrolabe-R078-skill.tar.gz            # -> atlas/
+   tar -xzf astrolabe-R078.1-skill.tar.gz          # -> atlas/
    python3 atlas/scripts/fetch_text_model.py atlas/data
    ```
 
-   For the raw files: `tar -xzf astrolabe-R078-raw.tar.gz` and
-   `python3 atlas-R078-raw/fetch_text_model.py atlas-R078-raw/data` (only needed if you want to encode
+   For the raw files: `tar -xzf astrolabe-R078.1-raw.tar.gz` and
+   `python3 atlas-R078.1-raw/fetch_text_model.py atlas-R078.1-raw/data` (only needed if you want to encode
    new text with the same model).
 
 3. **Skill.** Put `atlas/` where your agent looks for skills, for Claude Code `~/.claude/skills/atlas/`
@@ -113,7 +115,8 @@ phrasings that agents had written before seeing any result (408 paper-and-query-
 whether a core paper is **in the candidate list**, not whether a final answer cites it: the agent still
 has to read the list and pick the paper out, and a short review cites 20 to 30 works whatever the list
 holds. The range in brackets is over the query sets. `expand` adds the works most similar to the best
-keyword hits: 39%, 85% and 98% with lists of about 100, 680 and 2,040 works.
+keyword hits and the works linked by citation to the best works: 44%, 90% and 98% with lists of about
+100, 840 and 2,160 works.
 
 The skill's `SKILL.md` asks the agent (or you) three things before starting: how many candidates to
 screen, whether to add the web, and what to deliver (a short review, a complete list, or numbers with
@@ -124,9 +127,11 @@ their definition). The default is `standard`, with the web, a short review.
 - Code (`atlas-query/`, `atlas-skill/`, `scripts/`): [MIT](LICENSE).
 - Data: the Atlas's own content under CC BY 4.0; each included abstract under the licence of its source
   (CC0 1.0 for arXiv metadata, CC BY 4.0 for the ACL Anthology and PMLR), and each summary that repeats
-  an abstract under the abstract's licence. 374 abstracts are the text of the work's arXiv record or PMLR
-  page in place of a text the Atlas could not publish; one author's e-mail address is removed. See
-  [DATA_LICENSE.md](DATA_LICENSE.md); `ABSTRACT_LICENSES.csv` in each package lists every work.
+  an abstract under the abstract's licence; the citation links and counts from OpenAlex (fetched
+  2026-12-11) under CC0 1.0 ([About OpenAlex](https://openalex.org/about)). 374 abstracts are the text
+  of the work's arXiv record or PMLR page in place of a text the Atlas could not publish; one author's
+  e-mail address is removed. See [DATA_LICENSE.md](DATA_LICENSE.md); `ABSTRACT_LICENSES.csv` in each
+  package lists every work.
 
 This is not an official arXiv project and is not endorsed by arXiv, Semantic Scholar or any other source
 named here.
@@ -134,19 +139,20 @@ named here.
 ## How to cite
 
 ```bibtex
-@misc{agent_safety_astrolabe_r078,
-  title        = {Agent Safety Astrolabe: release R078 of the Agent Safety Atlas},
+@misc{agent_safety_astrolabe_r078_1,
+  title        = {Agent Safety Astrolabe R078.1: release R078 of the Agent Safety Atlas, with OpenAlex citations},
   author       = {{Agent Safety Atlas contributors}},
   year         = {2026},
   howpublished = {\url{https://github.com/CD22104/Agent_Safety_Astrolabe}},
-  note         = {Data cutoff 2026-11-25}
+  note         = {Data cutoff 2026-11-25; citations fetched from OpenAlex on 2026-12-11}
 }
 ```
 
 ## Acknowledgements
 
 The Atlas is built on public scholarly metadata. Thank you to [arXiv](https://arxiv.org) for its open
-metadata, to [Semantic Scholar](https://www.semanticscholar.org) for the citation data the Atlas uses
-(not redistributed here), to [OpenAlex](https://openalex.org), the [ACL Anthology](https://aclanthology.org)
-and [PMLR](https://proceedings.mlr.press), and to the authors of
+metadata, to [OpenAlex](https://openalex.org) for the citation links and counts of this release, to
+[Semantic Scholar](https://www.semanticscholar.org) for the citation data the Atlas website uses (not
+redistributed here), to the [ACL Anthology](https://aclanthology.org) and
+[PMLR](https://proceedings.mlr.press), and to the authors of
 [SPECTER2](https://huggingface.co/allenai/specter2) and [BGE](https://huggingface.co/BAAI/bge-small-en-v1.5).

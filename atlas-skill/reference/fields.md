@@ -14,7 +14,7 @@ One work per line, {{works}} lines, ordered by id. A work is one included record
 | `date` | First recorded date: usually the first arXiv submission, otherwise the earliest official date. It is not the formal publication date. Written as `YYYY-MM-DD`, `YYYY-MM` or `YYYY`, as precise as it is known ({{date_precision}}). |
 | `form` | Paper form, one of the forms below; `null` when unknown. |
 | `venue` | Venue name, recorded only when there is official evidence of publication or acceptance. `null` means unverified, not unpublished. |
-| `citations` | A citation count. `null` means unknown, not zero. Always `null` in the public release: the counts came from the Semantic Scholar API, whose terms do not allow sharing them. |
+| `citations` | A citation count: how many works anywhere cite this one, as {{citations_source}} recorded it on {{citations_observed}}; licence {{citations_licence}}. `null` means unknown, not zero: the work could not be matched to a record at {{citations_source}}. |
 | `url` | Link to the work. |
 | `has_code` | `true` when at least one code repository is linked to the work in `resources.jsonl` ({{works_with_code}} works). `false` means none recorded, not that no code exists. |
 | `topics` | Topics of the work, from the list below. A work can have several or none. Topics are not an exhaustive classification: a relevant work can lack the topic. |
@@ -67,7 +67,7 @@ Resources are recorded when found and are not complete: a work without a resourc
 
 ## citations.csv
 
-Columns `citing,cited`: the work `citing` cites the work `cited`. In the public release the file has only its header: the citation links came from the Semantic Scholar API, whose terms do not allow sharing them. Only citations between two works of this library would be recorded; references to papers outside it are not.
+Columns `citing,cited`: the work `citing` cites the work `cited`. {{citations}} links, taken from the reference lists recorded by {{citations_source}} on {{citations_observed}}; licence {{citations_licence}}. Only citations between two works of this library are recorded; references to papers outside it are not. A work that could not be matched to a record at {{citations_source}} has no links here, and some reference lists are missing at the source: a missing link says nothing about what a work cites.
 
 ## threads.json
 
@@ -98,4 +98,4 @@ Fields: `id`, `status` (`needs_review` or `out_of_scope`), `title`, `url`, `date
 
 ## MANIFEST.json
 
-Release, cutoff, number of works, the date citations were observed, the themes with their topics, the forms, the number of teams by type and of resources by kind, the text model (when the text files are present), what the research team and model files were made from and what they cover (`facts`, when they are present), and the sha256 and record count of every file above.
+Release, cutoff, number of works, the source of the citation data with the date it was fetched and its licence, the themes with their topics, the forms, the number of teams by type and of resources by kind, the text model (when the text files are present), what the research team and model files were made from and what they cover (`facts`, when they are present), and the sha256 and record count of every file above.

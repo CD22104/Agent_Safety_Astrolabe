@@ -1,12 +1,13 @@
 # Data licence
 
-This file covers the data of the release assets (`data/` of the skill and raw packages, release R078).
+This file covers the data of the release assets (`data/` of the skill and raw packages, release R078.1:
+the works of Atlas release R078 with citation links and counts from OpenAlex).
 The code in this repository is under the MIT licence (`LICENSE`).
 
 The data mixes the Atlas's own work with material from other sources, so different parts carry
 different terms. In short: the Atlas's own content is CC BY 4.0; abstracts, and the summaries that repeat
 them, are included only where their source licenses redistribution, each with the licence of its source;
-citation data is not included.
+the citation links and counts come from OpenAlex and are CC0 1.0.
 
 ## The Atlas's own content: CC BY 4.0
 
@@ -70,6 +71,24 @@ the abstract it repeats and follows the same rule. It is included with the abstr
 left out with it (229 works; `summary` is `null`). Only the 457 summaries the Atlas wrote itself are its
 own content (CC BY 4.0, above). Four summaries that were internal screening notes are left out.
 
+## Citation links and counts: CC0 1.0 (OpenAlex)
+
+`citations.csv` (55,641 links, each between two works of the library) and the per-work citation counts
+(`citations` in `works.jsonl`, 6,568 of the 6,686 works) come from [OpenAlex](https://openalex.org),
+fetched on 2026-12-11 through the OpenAlex works API. OpenAlex data is CC0 1.0
+([About OpenAlex](https://openalex.org/about)). `MANIFEST.json` records the source, the fetch date and
+the licence (`citations_source`, `citations_observed`, `citations_licence`). Credit it as: citation data
+from [OpenAlex](https://openalex.org/about).
+
+Each work was matched to its OpenAlex record by DOI, then by arXiv id, then by a nearly identical title
+(with the year within one and a shared author surname); when a paper's arXiv preprint and its published
+version are separate records there, both are used. A link is kept when one work's OpenAlex reference list
+names another work of the library; references to papers outside the library are not kept. A count is the
+number of citing works in all of OpenAlex on the fetch date (the larger count when a work has two
+records). 24 OpenAlex records are each matched by two works of the library; both works carry that
+record's links and count. The 118 works that could not be matched have no links, and their count is
+`null`: unknown, not zero.
+
 ## Edits
 
 E-mail addresses are removed from every published text and replaced by `[email removed]` (one abstract,
@@ -78,11 +97,11 @@ No other wording is changed.
 
 ## Not included
 
-- **Citation links and citation counts.** The Atlas observed them through the
+- **Semantic Scholar's citation data.** The Atlas website's citation links and counts come from the
   [Semantic Scholar Academic Graph API](https://www.semanticscholar.org/product/api), whose
   [licence](https://api.semanticscholar.org/license) limits use of the data to the licensee and does not
-  allow sharing it with third parties. `citations.csv` has only its header and `citations` is `null` for
-  every work. A later release may add citation links rebuilt from OpenAlex (CC0).
+  allow sharing it with third parties. They are not in this release; the OpenAlex links and counts above
+  take their place, so links and counts here can differ from the website's.
 - **Internal screening records** (pending review or out of scope): `outside.jsonl` is empty.
 - **Sentences quoted from the papers' full text** behind the model-use records (`model_quotes.jsonl`).
 - **The text model.** `text_model.safetensors`, `text_vocab.txt` and `text_config.json` are the files of
